@@ -115,17 +115,14 @@ La carta del día es pública: todos saben a qué se enfrentan, pero no quién e
 
 | Monstruo | Fuerza por rival | Efecto | Recompensa |
 |---|---|---|---|
-| Polilla Gigante | +7 | Si tienes más de 1 rival, elige a uno: pelea de tu lado (abajo). | 2 equipamientos y 14 de oro |
+| Polilla Gigante | +7 | Si tienes más de 1 rival, hipnotiza a uno: no pelea y comparte tu suerte. 🔸 | 2 equipamientos y 14 de oro |
 | Gigante de Hielo | +7 | Los dados de tus rivales empiezan en 1. Solo cambian con equipamiento. | 3 equipamientos y 15 de oro |
 | Balrog | +2 | Lanzas 4 dados por rival, no 2. | 1 de maná máximo |
 | Dragón Terrestre | 0 | Tus rivales no pueden usar equipamiento. Lanzas 1 dado por rival, no 2. | 1 de maná máximo y 10 de oro |
 | Rey de los Cielos | +9 | Peleas contra todos los jugadores, estén donde estén. | Elige: 1 de maná máximo, 3 equipamientos o 30 de oro |
 
-**El ayudante de la Polilla.** Lanza sus 2 dados y usa todo su equipamiento, como siempre, pero suma para la Polilla.
-
-- 🔸 Ocupa el lugar de la Polilla frente a uno de los rivales que quedan, y ella solo suma por los demás. Con 2 rivales, el
-  ayudante pelea contra el otro y la Polilla no lanza. Con 3, quedan 2 rivales y la Polilla suma por uno.
-- Si ganan, el ayudante también recibe la recompensa y juega su casilla. Si pierden, pierde su acción.
+**Compartir la suerte de la Polilla:** si ella gana, el hipnotizado también recibe la recompensa y juega su casilla. Si
+pierde, él también pierde su acción. No cuenta como rival.
 
 ## 6. El Ring
 
@@ -174,8 +171,8 @@ Las que no aparecen aquí se leen como en la v3. La caza no cuenta como duelo.
 |---|---|
 | Mazmorra Cerrada (2) | **Día en Calma.** Hoy nadie es monstruo. La carta de monstruo se descarta. |
 | Monstruo Legendario (2) | El monstruo tiene +3 de Fuerza por rival y la recompensa es doble. |
-| Torre en Disputa (1) | **Día Sangriento.** Se elige casilla a la vista, en orden de turno. Los roles siguen en secreto. |
-| Día Transparente (1) | Igual que Día Sangriento. |
+| Torre en Disputa (1) | **Día Sangriento.** Las fichas de rol se reparten después de que todos hayan elegido casilla. |
+| Día Transparente (1) | Se elige casilla a la vista, en orden de turno. Los roles siguen en secreto. |
 | Ingresos Extra (3) | **Bolsa Doble.** El Ring paga el doble. |
 | Competencia en el Ring (2) | **Velada Estelar.** Quien gane un duelo en el Ring toma además 1 equipamiento al azar. |
 | Mercado Nocturno (1) | La Tienda también está abierta esta noche: es una casilla más. |
@@ -242,7 +239,7 @@ equipamiento parecido, acorde con el momento de la partida.
 | Musgo Viviente | 30 | 43 | 57 | 73 | 83 |
 | Dullahan | 35 | 44 | 56 | 69 | 79 |
 | Rey Nigromante | 45 | 50 | 54 | 62 | 69 |
-| Polilla Gigante | 43 | 37 | 44 | 57 | 68 |
+| Polilla Gigante | 43 | 43 | 59 | 72 | 81 |
 | Gigante de Hielo | 30 | 50 | 66 | 79 | 87 |
 | Balrog | 35 | 49 | 64 | 75 | 84 |
 | Dragón Terrestre | 43 | 44 | 44 | 48 | 53 |
