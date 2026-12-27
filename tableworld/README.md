@@ -103,6 +103,25 @@ iconos son de CoMiGo (CC0) y los que se usan están en `tools/icons`.
 | Variante | Reglas | Qué cambia |
 |---|---|---|
 | `3arcos` | [`../docs/VARIANTE_3_ARCOS.md`](../docs/VARIANTE_3_ARCOS.md) | Tablero de tres arcos y dorsos con icono; sin Torre, Trabajo ni ruleta; quien tiene el token anuncia y los demás eligen en secreto; Ring por parejas; Nyra cobra del banco. |
+| `v4` | [`../docs/REGLAS_v4.md`](../docs/REGLAS_v4.md) | «La caza»: sin mazmorra; cada día un jugador es el monstruo en secreto y pelea con quien esté en su casilla. Tablero 3D, una figura de monstruo y cartas de monstruo propias. |
+
+### La mesa v4
+
+```bash
+node tableworld/build.mjs --variant v4 --install                          # tornaris_v4.json, instalada como «Tornaris v4»
+python tableworld/tools/playtest_v4.py 4 7                                # una partida entera con un bot: 4 jugadores, semilla 7
+python tableworld/tools/cards_v4.py                                       # si cambian los textos: monsters_v4.jpg, characters_v4.jpg
+python tableworld/tools/board3d_game.py <biblioteca> <carpeta de trabajo> # si cambia el tablero 3D: assets/tablero_*.glb (Blender)
+python tableworld/tools/figure3d.py <carpeta de trabajo>                  # si cambia la figura: assets/figura_monstruo.glb (Blender)
+```
+
+Para probar con el motor de una versión compilada de Table World, pon la ruta de su `TableWorld.Mcp.exe` en
+`TABLE_WORLD_MCP`.
+
+- La tabla de monstruos (Fuerza, efecto y recompensa) está en `MONSTERS`, en `variants/v4.mjs`; el combate, en `variants/v4.lua`.
+- Los archivos pesan unos 36 MB: cada amigo los descarga al entrar por primera vez y luego quedan guardados.
+- Las reglas no deben nombrar una carta por su id (`ob_portal_1`): al barajar, los ids cambian y Table World rechaza la
+  partida guardada. Las cartas iniciales las reparte `preparar()` en Lua. La mesa `3arcos` todavía las nombra así.
 
 Una variante se declara en `VARIANTS`, al principio de `build.mjs`: casillas en juego, textos de cartas por id, pasivas
 y un archivo Lua propio (`variants/<id>.lua`) que se añade después de `tornaris.lua` y redefine las reglas que cambian.

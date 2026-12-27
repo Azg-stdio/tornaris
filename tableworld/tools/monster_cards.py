@@ -63,7 +63,8 @@ def life(m):
     return 'Especial'
 
 
-def card(m, heart, users):
+def card(m, title, ability, lines, foot, sizes=(30, 28, 26, 24, 22, 20)):
+    """One card: `ability` under `title`, then `lines` of (label, text), then what foot(image, draw) puts at the bottom."""
     art = Image.open(f"assets/img/monster_{m['id']}.png").convert('RGB')
     s = max(W / art.width, H / art.height)
     art = art.resize((round(art.width * s), round(art.height * s)), Image.LANCZOS)
@@ -73,13 +74,12 @@ def card(m, heart, users):
 
     # Body text, laid out from the bottom up so long abilities grow towards the art.
     body_w = W - 84
-    for size in (30, 28, 26, 24, 22, 20):
+    for size in sizes:
         f_txt, f_bold = font('Regular', size), font('Bold', size)
         gap = round(size * 1.25)
-        hab = wrap(d, m['ability'], f_txt, body_w)
-        rec = wrap(d, 'Recompensa: ' + REWARD.get(m['id'], m['reward']), f_txt, body_w)
-        pen = wrap(d, 'Penitencia: ' + m['penalty'], f_txt, body_w)
-        height = 36 + 22 + gap * len(hab) + 22 + gap * (len(rec) + len(pen))
+        hab = wrap(d, ability, f_txt, body_w) if ability else []
+        body = [(label, wrap(d, f'{label} {text}', f_txt, body_w)) for label, text in lines]
+        height = (36 + 22 + gap * len(hab) + 22 if hab else 0) + gap * sum(len(x) for _, x in body)
         top = 975 - height
         if top >= 560:
             break
@@ -99,14 +99,15 @@ def card(m, heart, users):
 
     d = ImageDraw.Draw(im)
     y = top
-    d.text((42, y), 'Habilidad Única:', font=font('Bold', 36), fill=WHITE)
-    y += 36 + 22
-    for line in hab:
-        d.text((42, y), line, font=f_txt, fill=WHITE)
-        y += gap
-    y += 22
-    for label, lines in (('Recompensa:', rec), ('Penitencia:', pen)):
-        for i, line in enumerate(lines):
+    if hab:
+        d.text((42, y), title, font=font('Bold', 36), fill=WHITE)
+        y += 36 + 22
+        for line in hab:
+            d.text((42, y), line, font=f_txt, fill=WHITE)
+            y += gap
+        y += 22
+    for label, wrapped in body:
+        for i, line in enumerate(wrapped):
             if i == 0:
                 d.text((42, y), label, font=f_bold, fill=WHITE)
                 d.text((42 + d.textlength(label + ' ', font=f_bold), y), line[len(label) + 1:], font=f_txt, fill=WHITE)
@@ -114,14 +115,7 @@ def card(m, heart, users):
                 d.text((42, y), line, font=f_txt, fill=WHITE)
             y += gap
 
-    # Bottom row: life per player count and the player counts.
-    f36 = font('Regular', 36)
-    im.alpha_composite(heart, (42, 1001))
-    d.text((99, 1004), life(m), font=f36, fill=WHITE)
-    players = '/'.join(map(str, PLAYERS))
-    px = 679 - d.textlength(players, font=f36)
-    im.alpha_composite(users, (round(px) - 62, 1003))
-    d.text((px, 1004), players, font=f36, fill=WHITE)
+    foot(im, d)
 
     # Name with a dark outline, then the divider.
     name = m['name']
@@ -155,12 +149,28 @@ def card(m, heart, users):
     return im.convert('RGB').resize((OUT_W, OUT_H), Image.LANCZOS)
 
 
+def life_row(m, heart, users):
+    """Bottom row: life per player count and the player counts."""
+    def foot(im, d):
+        f36 = font('Regular', 36)
+        im.alpha_composite(heart, (42, 1001))
+        d.text((99, 1004), life(m), font=f36, fill=WHITE)
+        players = '/'.join(map(str, PLAYERS))
+        px = 679 - d.textlength(players, font=f36)
+        im.alpha_composite(users, (round(px) - 62, 1003))
+        d.text((px, 1004), players, font=f36, fill=WHITE)
+    return foot
+
+
 def build(out_sheet, preview=None):
     heart, users = icons()
-    ms = monsters()
+    save_sheet([card(m, 'Habilidad Única:', m['ability'], [('Recompensa:', REWARD.get(m['id'], m['reward'])), ('Penitencia:', m['penalty'])],
+                     life_row(m, heart, users)) for m in monsters()], out_sheet, preview)
+
+
+def save_sheet(cards, out_sheet, preview=None):
     sheet = Image.new('RGB', (OUT_W * 5, OUT_H * 4))
-    for i, m in enumerate(ms):
-        c = card(m, heart, users)
+    for i, c in enumerate(cards):
         sheet.paste(c, ((i % 5) * OUT_W, (i // 5) * OUT_H))
     sheet.save(out_sheet, quality=90)
     if preview:

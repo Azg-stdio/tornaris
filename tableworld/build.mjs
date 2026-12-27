@@ -9,10 +9,11 @@
 // Players sit with the + over a seat and press Start: only those seats play (Table World seat occupancy).
 // Empty seats get no actions, are skipped by the token and do not count as players (monster life, shop size,
 // tournament bracket).
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as D from '../game/public/js/shared/data.js';
+import V4 from './variants/v4.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME_ID = 'tornaris';
@@ -23,7 +24,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 //   node tableworld/build.mjs --variant 3arcos   ->  tableworld/tornaris_3arcos.json
 // A variant is a playtest branch built next to the base game: its own file and its own entry in the games list.
 // Without --variant nothing here applies and the base table comes out byte for byte as before. A variant can change
-// the spaces in play, card texts (by card id), a character's passive, and add its own Lua after tornaris.lua.
+// the spaces in play, card texts (by card id), a character's passive, and add its own Lua after tornaris.lua. One that
+// changes the turn itself (v4) also gives two functions, called with the helpers of this file: luaData and finish.
 const argOf = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined);
 const VARIANTS = {
   // docs/VARIANTE_3_ARCOS.md
@@ -56,12 +58,14 @@ const VARIANTS = {
     },
     passive: { nyra: 'Al ganar un duelo contra un jugador gana 5 de oro del banco.' },
   },
+  // docs/REGLAS_v4.md
+  v4: V4,
 };
 const VARIANT_ID = argOf('--variant');
 const VAR = VARIANT_ID ? VARIANTS[VARIANT_ID] : null;
 if (VARIANT_ID && !VAR) throw new Error(`Unknown variant '${VARIANT_ID}'. Known: ${Object.keys(VARIANTS).join(', ')}`);
-// A variant replaces a card's name, text or slug (the id the rules know it by) by the card's id.
-const withVariant = (kind, list) => list.map((c) => ({ ...c, ...(VAR?.[kind]?.[c.id] ?? {}) }));
+// A variant replaces a card's name, text or slug (the id the rules know it by) by the card's id, or with a function.
+const withVariant = (kind, list) => list.map((c) => ({ ...c, ...((typeof VAR?.[kind] === 'function' ? VAR[kind](c) : VAR?.[kind]?.[c.id]) ?? {}) }));
 const TILE_SET = VAR ? new Set([...VAR.dayTiles, ...VAR.nightTiles]) : null;
 const inPlay = (tile) => !TILE_SET || TILE_SET.has(tile);
 
@@ -123,6 +127,9 @@ const NIGHT_SLUG = {
 const DAY_CARDS = withVariant('day', D.DAY_CARDS).map((c) => ({ ...c, slug: c.slug ?? DAY_SLUG[c.id] }));
 const NIGHT_CARDS = withVariant('night', D.NIGHT_CARDS).map((c) => ({ ...c, slug: c.slug ?? NIGHT_SLUG[c.id] }));
 const DAY_EVENTS = withVariant('dayEvents', D.DAY_EVENTS);
+const NIGHT_EVENTS = withVariant('nightEvents', D.NIGHT_EVENTS);
+const EQUIPMENT = withVariant('equipment', D.EQUIPMENT);
+const OBJECTS = withVariant('objects', D.OBJECTS);
 const CHARACTERS = D.CHARACTERS.map((c) => ({ ...c, passive: VAR?.passive?.[c.id] ?? c.passive }));
 // Structured rewards/penalties; the card text stays the source of truth for players.
 const MON_REWARD = {
@@ -150,7 +157,7 @@ function copies(prefix, n, make) {
   return Array.from({ length: n }, (_, k) => ({ ...make(), id: `${prefix}_${k + 1}` }));
 }
 
-const equipmentCards = D.EQUIPMENT.flatMap((e) =>
+const equipmentCards = EQUIPMENT.flatMap((e) =>
   copies(`eq_${e.id}`, e.copies, () => ({
     name: e.name, description: e.text, tags: ['equipo'],
     meta: { precio: e.price, mana: e.mana },
@@ -178,9 +185,9 @@ const eventCards = (list, prefix, kind) => list.flatMap((e) => {
   }));
 });
 const dayEventCards = eventCards(DAY_EVENTS, 'evd', 'Evento de día');
-const nightEventCards = eventCards(D.NIGHT_EVENTS, 'evn', 'Evento de noche');
+const nightEventCards = eventCards(NIGHT_EVENTS, 'evn', 'Evento de noche');
 
-const objectCards = D.OBJECTS.flatMap((o) => copies(`ob_${OBJ_SLUG[o.id]}`, 4, () => ({
+const objectCards = OBJECTS.flatMap((o) => copies(`ob_${OBJ_SLUG[o.id]}`, 4, () => ({
   name: o.name, description: o.text, tags: ['objeto'], meta: { objeto: OBJ_SLUG[o.id] },
   text: { title: o.name, kind: 'Objeto · un solo uso', body: o.text },
 })));
@@ -616,8 +623,8 @@ const luaData = {
   ARCS: VAR?.arcs ?? [['mazmorra', 'descanso'], ['tienda', 'trabajo'], ['evento_dia', 'evento_noche'], ['torre', 'ring']],
   DAY_TILES, NIGHT_TILES,
   PJ: Object.fromEntries(CHARACTERS.map((c) => [c.id, { nombre: c.name, clase: c.className, mana: c.maxMana, espacios: c.equipmentSlots, pasiva: c.passive }])),
-  EQ: Object.fromEntries(D.EQUIPMENT.map((e) => [e.id, { nombre: e.name, precio: e.price, mana: e.mana, texto: e.text }])),
-  OBJ: Object.fromEntries(D.OBJECTS.map((o) => [OBJ_SLUG[o.id], { nombre: o.name, texto: o.text }])),
+  EQ: Object.fromEntries(EQUIPMENT.map((e) => [e.id, { nombre: e.name, precio: e.price, mana: e.mana, texto: e.text }])),
+  OBJ: Object.fromEntries(OBJECTS.map((o) => [OBJ_SLUG[o.id], { nombre: o.name, texto: o.text }])),
   MON: Object.fromEntries(D.MONSTERS.map((m) => [m.id, {
     nombre: m.name, tier: m.tier, hp: m.hp.kind, hpv: m.hp.value ?? 0, hab: m.ability, rec: m.reward, pen: m.penalty,
     oro: MON_REWARD[m.id].oro ?? 0, eq: MON_REWARD[m.id].eq ?? 0, mana: MON_REWARD[m.id].mana ?? 0, castigo: MON_PENALTY[m.id],
@@ -628,6 +635,9 @@ const luaData = {
   ]),
   TIER_LABEL,
 };
+const kit = { D, SEAT_GEO, seats, lua, refresh, ifc, varIs, count, move, actorRes, resIs, drawOne, forPlayers, choice, tileChoice, tileAllowed, handCard, giveEquipment,
+  returnArenaCards, zone, layout, piece, TILE_CODE, TILE_LABEL, MOTIVO, CONVERTIR, STYLE };
+VAR?.luaData?.(luaData, kit);
 const luaSrc = `-- Tornaris for Table World. Generated by tableworld/build.mjs: edit tornaris.lua, not this.\n${
   Object.entries(luaData).map(([k, v]) => `${k} = ${toLua(v)}`).join('\n')}\n\n${readFileSync(join(HERE, 'tornaris.lua'), 'utf8')}${
   VAR?.lua ? readFileSync(join(HERE, VAR.lua), 'utf8') : ''}`;
@@ -670,17 +680,18 @@ const doc = {
   ui,
   scripts: { global: luaSrc },
 };
+if (VAR?.finish) VAR.finish(doc, kit);
 // --out <file> writes somewhere else (to compare a build with the file in the repository without touching it).
 const out = argOf('--out') ?? join(HERE, `${VAR?.id ?? GAME_ID}.json`);
 writeFileSync(out, JSON.stringify(doc, null, 1));
 console.log(`wrote ${out}: ${equipmentCards.length} equip, ${dayNightCards.length} day/night, ${dayEventCards.length}+${nightEventCards.length} events, ${objectCards.length} objects`);
 
 // --install: copy the game into Table World's own games folder (the window's game list) as Tornaris/table.json
-// plus its images.
+// plus the images and models it uses.
 if (process.argv.includes('--install')) {
   const dest = join(process.env.USERPROFILE, 'AppData', 'LocalLow', 'DefaultCompany', 'Table World', 'Games', VAR?.folder ?? 'Tornaris');
   mkdirSync(join(dest, ASSET_DIR), { recursive: true });
   copyFileSync(out, join(dest, 'table.json'));
-  cpSync(join(HERE, ASSET_DIR), join(dest, ASSET_DIR), { recursive: true });
+  for (const { path } of doc.assets) if (path.startsWith(`${ASSET_DIR}/`)) copyFileSync(join(HERE, path), join(dest, path));
   console.log(`installed in ${dest}`);
 }
