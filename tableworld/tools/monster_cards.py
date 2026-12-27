@@ -135,9 +135,11 @@ def card(m, heart, users):
                               stroke_width=6, stroke_fill=(0, 0, 0, 200))
     im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(4)))
     d.text(((W - nw) / 2, 163), name, font=f_name, fill=WHITE, anchor='lm', stroke_width=3, stroke_fill=DARK)
-    d.rounded_rectangle((37, 203, 329, 216), radius=6, fill=DARK)
-    d.rounded_rectangle((383, 203, 675, 216), radius=6, fill=DARK)
-    d.ellipse((344, 198, 368, 222), fill=DARK)
+    # The divider sits clear of the name's descenders ("Rey", "Gigante").
+    dy = 217
+    d.rounded_rectangle((37, dy, 329, dy + 13), radius=6, fill=DARK)
+    d.rounded_rectangle((383, dy, 675, dy + 13), radius=6, fill=DARK)
+    d.ellipse((344, dy - 5, 368, dy + 19), fill=DARK)
 
     # Category chip, top right.
     f_chip = font('Regular', 36)

@@ -19,6 +19,52 @@ const GAME_ID = 'tornaris';
 const ASSET_DIR = 'assets';
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
+// --- variants --------------------------------------------------------------
+//   node tableworld/build.mjs --variant 3arcos   ->  tableworld/tornaris_3arcos.json
+// A variant is a playtest branch built next to the base game: its own file and its own entry in the games list.
+// Without --variant nothing here applies and the base table comes out byte for byte as before. A variant can change
+// the spaces in play, card texts (by card id), a character's passive, and add its own Lua after tornaris.lua.
+const argOf = (flag) => (process.argv.includes(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined);
+const VARIANTS = {
+  // docs/VARIANTE_3_ARCOS.md
+  '3arcos': {
+    id: 'tornaris_3arcos', name: 'Tornaris · 3 arcos', folder: 'Tornaris 3 Arcos', lua: 'variants/3arcos.lua', board: 'board_3arcos.png',
+    description: 'Variante de prueba «3 arcos» de Tornaris: sin Torre, sin Trabajo y sin ruleta. De día se elige entre Mazmorra, Tienda y Evento; de noche, entre Descanso, Ring y Evento. Quien tiene el token anuncia su casilla a la vista y los demás eligen en secreto. En el Ring se pelea por parejas, una vez cada uno: 3 de oro por pelear, 7 más al ganador y 5 a quien esté solo. Nyra gana 5 de oro del banco al ganar un duelo. Al agotarse los 10 monstruos, el Torneo Final decide al Campeón. De 3 a 6 jugadores. Reglas: docs/VARIANTE_3_ARCOS.md.',
+    dayTiles: ['mazmorra', 'tienda', 'evento_dia'], nightTiles: ['descanso', 'ring', 'evento_noche'],
+    // The board (tools/board_variant.py) has three arcs: Tienda and Ring share the one on the right.
+    arcs: [['mazmorra', 'descanso'], ['tienda', 'ring'], ['evento_dia', 'evento_noche']],
+    // Centres of the spaces, as printed by tools/board_variant.py.
+    tiles: { mazmorra: [-0.366, 0.051], descanso: [-0.15, 0.338], tienda: [0.174, 0.327], ring: [0.367, 0.045], evento_dia: [-0.228, -0.292], evento_noche: [0.217, -0.299] },
+    // A back with an icon for each pile (tools/card_backs.py), by deck id; the discards wear their deck's back.
+    backs: { dianoche: 'back_dianoche', equipo: 'back_equipo', objetos: 'back_objetos', eventos_dia: 'back_evento_dia', eventos_noche: 'back_evento_noche', monstruos: 'back_monstruo' },
+    motivos: ['ring', 'guante', 'evento', 'torneo'],
+    sinRuleta: true, sinTorre: true, lider: true,
+    variables: { anuncio: 0, secretos: 99, eligiendo: 0 },
+    day: {
+      10: { slug: 'sin_lider', name: 'Día sin Líder', text: 'Hoy nadie anuncia: quien tiene el token también elige su casilla en secreto.' },
+      12: { text: 'Hoy todas las elecciones son visibles. Se elige casilla en orden de turno, empezando por quien tiene el token.' },
+    },
+    night: {
+      2: { slug: 'bolsa_doble', name: 'Bolsa Doble', text: 'El Ring paga el doble esta noche: 6 de oro por pelear, 14 más al ganador de cada duelo y 10 a quien esté solo.' },
+      3: { slug: 'velada', name: 'Velada Estelar', text: 'Esta noche, quien gane un duelo en el Ring toma además 1 equipamiento aleatorio.' },
+      5: { text: 'La tienda también está abierta esta noche: es una casilla más para elegir.' },
+    },
+    dayEvents: {
+      6: { text: 'Haces un trato con un mago muy poderoso. Toma 1 objeto de tu elección de la baraja de objetos.' },
+      17: { text: 'Un nuevo gobernante se apodera del reino y reparte el tesoro. El jugador con menos oro recibe 5 de oro. En caso de empate, lo reciben todos los empatados.' },
+      21: { name: 'Duelo por el Honor', text: 'Un mensajero llega con noticias: el aventurero más rico del reino ha insultado el honor de tu clan. Reta a un duelo, desde donde estés, al jugador con más oro (si eres tú, al siguiente). Si ganas, recibes 7 de oro del banco.' },
+    },
+    passive: { nyra: 'Al ganar un duelo contra un jugador gana 5 de oro del banco.' },
+  },
+};
+const VARIANT_ID = argOf('--variant');
+const VAR = VARIANT_ID ? VARIANTS[VARIANT_ID] : null;
+if (VARIANT_ID && !VAR) throw new Error(`Unknown variant '${VARIANT_ID}'. Known: ${Object.keys(VARIANTS).join(', ')}`);
+// A variant replaces a card's name, text or slug (the id the rules know it by) by the card's id.
+const withVariant = (kind, list) => list.map((c) => ({ ...c, ...(VAR?.[kind]?.[c.id] ?? {}) }));
+const TILE_SET = VAR ? new Set([...VAR.dayTiles, ...VAR.nightTiles]) : null;
+const inPlay = (tile) => !TILE_SET || TILE_SET.has(tile);
+
 // --- seats -----------------------------------------------------------------
 // The table is 2.4 x 1.7 m. Six seats, seat_1 south-right then clockwise seen from above. Between each hand and the
 // board lies the seat's player mat (tools/mat.py): character, coins, mana, spent mana, combat total and dice.
@@ -74,6 +120,10 @@ const NIGHT_SLUG = {
   1: 'noche_normal', 2: 'ingresos_extra', 3: 'competencia', 4: 'descanso_obligatorio', 5: 'mercado_nocturno',
   6: 'noche_tranquila', 7: 'noche_caos', 8: 'bonanza', 9: 'remate', 10: 'noche_magica', 11: 'oraculo',
 };
+const DAY_CARDS = withVariant('day', D.DAY_CARDS).map((c) => ({ ...c, slug: c.slug ?? DAY_SLUG[c.id] }));
+const NIGHT_CARDS = withVariant('night', D.NIGHT_CARDS).map((c) => ({ ...c, slug: c.slug ?? NIGHT_SLUG[c.id] }));
+const DAY_EVENTS = withVariant('dayEvents', D.DAY_EVENTS);
+const CHARACTERS = D.CHARACTERS.map((c) => ({ ...c, passive: VAR?.passive?.[c.id] ?? c.passive }));
 // Structured rewards/penalties; the card text stays the source of truth for players.
 const MON_REWARD = {
   1: { oro: 5 }, 2: { eq: 1 }, 3: { oro: 10 }, 4: { eq: 1 }, 5: { eq: 1 }, 6: { eq: 1, oro: 5 }, 7: { eq: 1, oro: 3 },
@@ -108,12 +158,12 @@ const equipmentCards = D.EQUIPMENT.flatMap((e) =>
   })));
 
 const dayNightCards = [
-  ...D.DAY_CARDS.flatMap((c) => copies(`dn_${DAY_SLUG[c.id]}`, c.copies, () => ({
-    name: c.name, description: c.text, meta: { fase: 'dia', carta: DAY_SLUG[c.id] },
+  ...DAY_CARDS.flatMap((c) => copies(`dn_${c.slug}`, c.copies, () => ({
+    name: c.name, description: c.text, meta: { fase: 'dia', carta: c.slug },
     text: { title: c.name, kind: 'Día', body: c.text, corner: '☀' },
   }))),
-  ...D.NIGHT_CARDS.flatMap((c) => copies(`dn_${NIGHT_SLUG[c.id]}`, c.copies, () => ({
-    name: c.name, description: c.text, meta: { fase: 'noche', carta: NIGHT_SLUG[c.id] },
+  ...NIGHT_CARDS.flatMap((c) => copies(`dn_${c.slug}`, c.copies, () => ({
+    name: c.name, description: c.text, meta: { fase: 'noche', carta: c.slug },
     text: { title: c.name, kind: 'Noche', body: c.text, corner: '☾' }, style: STYLE.noche,
   }))),
 ];
@@ -127,7 +177,7 @@ const eventCards = (list, prefix, kind) => list.flatMap((e) => {
     text: { title: e.name, kind, body: e.text },
   }));
 });
-const dayEventCards = eventCards(D.DAY_EVENTS, 'evd', 'Evento de día');
+const dayEventCards = eventCards(DAY_EVENTS, 'evd', 'Evento de día');
 const nightEventCards = eventCards(D.NIGHT_EVENTS, 'evn', 'Evento de noche');
 
 const objectCards = D.OBJECTS.flatMap((o) => copies(`ob_${OBJ_SLUG[o.id]}`, 4, () => ({
@@ -144,7 +194,7 @@ const monsterCards = (tier) => D.MONSTERS.filter((m) => m.tier === tier).map((m)
 
 const CHAR_ORDER = ['celeste', 'skull', 'remi', 'baltazar', 'braulia', 'nyra'];
 const characterCards = CHAR_ORDER.map((id, i) => {
-  const c = D.CHARACTERS.find((x) => x.id === id);
+  const c = CHARACTERS.find((x) => x.id === id);
   return { id: `pj_${id}`, faceIndex: i, name: `${c.name} (${c.className})`, description: c.passive, meta: { pj: id } };
 });
 
@@ -156,10 +206,10 @@ const TILE_FRAC = {
   mazmorra: [-0.143, 0.343], descanso: [0.157, 0.329], tienda: [0.357, 0.186], trabajo: [0.357, -0.114],
   evento_dia: [-0.171, -0.371], evento_noche: [0.171, -0.371], torre: [-0.343, -0.071], ring: [-0.343, 0.186],
 };
-const TILES = Object.fromEntries(Object.entries(TILE_FRAC).map(([k, [x, z]]) => [k, [r3(x * BOARD), r3(z * BOARD)]]));
-const DAY_TILES = ['mazmorra', 'tienda', 'torre', 'evento_dia'];
-const NIGHT_TILES = ['descanso', 'trabajo', 'ring', 'evento_noche'];
-const TILE_LABEL = { mazmorra: 'Mazmorra', tienda: 'Tienda', torre: 'Torre', evento_dia: 'Evento de día', descanso: 'Descanso', trabajo: 'Trabajo', ring: 'Ring', evento_noche: 'Evento de noche' };
+const TILES = Object.fromEntries(Object.entries({ ...TILE_FRAC, ...(VAR?.tiles ?? {}) }).filter(([k]) => inPlay(k)).map(([k, [x, z]]) => [k, [r3(x * BOARD), r3(z * BOARD)]]));
+const DAY_TILES = VAR?.dayTiles ?? ['mazmorra', 'tienda', 'torre', 'evento_dia'];
+const NIGHT_TILES = VAR?.nightTiles ?? ['descanso', 'trabajo', 'ring', 'evento_noche'];
+const TILE_LABEL = Object.fromEntries(Object.entries({ mazmorra: 'Mazmorra', tienda: 'Tienda', torre: 'Torre', evento_dia: 'Evento de día', descanso: 'Descanso', trabajo: 'Trabajo', ring: 'Ring', evento_noche: 'Evento de noche' }).filter(([k]) => inPlay(k)));
 const TILE_CODE = Object.fromEntries([...DAY_TILES, ...NIGHT_TILES].map((t, i) => [t, i + 1]));
 
 // Left of the board: today's card row, then the four decks with their discards. Right, beside the Tienda space: the
@@ -193,8 +243,9 @@ const BANNER_REST = [-0.37, -0.37];
 const at = (x, z, faceDown = true) => ({ position: [x, 0, z], rotation: [0, 180, faceDown ? 180 : 0] });
 const deck = (id, name, x, z, cards, extra = {}) => ({ id, type: 'Deck', name, transform: at(x, z, !extra.faceUp), cards, ...extra, faceUp: undefined });
 const textDeck = (id, name, x, z, cards, style, faceUp = false) =>
-  deck(id, name, x, z, cards, { faceAsset: '', backAsset: '', style, faceUp, size: TEXT_CARD });
+  deck(id, name, x, z, cards, { faceAsset: '', backAsset: VAR?.backs?.[id.replace('_descarte', '')] ?? '', style, faceUp, size: TEXT_CARD });
 const MONSTER_SIZE = [0.07, 0.105];
+const MONSTER_BACK = VAR?.backs?.monstruos ?? 'monster_back';
 
 const objects = [
   // Image pieces read upright from the north at yaw 0 (as in TTS), so the board turns 180° to face the south
@@ -203,10 +254,10 @@ const objects = [
 
   textDeck('dianoche', 'Mazo de día y noche', LEFT.x[0], LEFT.top, dayNightCards, STYLE.dia),
   textDeck('dianoche_descarte', 'Días y noches pasados', LEFT.x[2], LEFT.top, [], STYLE.dia, true),
-  deck('monstruos', 'Mazo de monstruos', ...CORNER.monstruos, [], { faceAsset: 'monsters', backAsset: 'monster_back', size: MONSTER_SIZE }),
-  deck('monstruos_descarte', 'Monstruos derrotados', ...CORNER.derrotados, [], { faceAsset: 'monsters', backAsset: 'monster_back', size: MONSTER_SIZE, faceUp: true }),
-  { id: 'ruleta', type: 'Die', name: 'Ruleta', description: 'Bloquea un arco completo: su casilla de día y la de noche.', faces: 4,
-    labels: ['Mazmorra y Descanso', 'Tienda y Trabajo', 'Eventos', 'Torre y Ring'], transform: { position: [CORNER.ruleta[0], 0, CORNER.ruleta[1]] } },
+  deck('monstruos', 'Mazo de monstruos', ...CORNER.monstruos, [], { faceAsset: 'monsters', backAsset: MONSTER_BACK, size: MONSTER_SIZE }),
+  deck('monstruos_descarte', 'Monstruos derrotados', ...CORNER.derrotados, [], { faceAsset: 'monsters', backAsset: MONSTER_BACK, size: MONSTER_SIZE, faceUp: true }),
+  ...(VAR?.sinRuleta ? [] : [{ id: 'ruleta', type: 'Die', name: 'Ruleta', description: 'Bloquea un arco completo: su casilla de día y la de noche.', faces: 4,
+    labels: ['Mazmorra y Descanso', 'Tienda y Trabajo', 'Eventos', 'Torre y Ring'], transform: { position: [CORNER.ruleta[0], 0, CORNER.ruleta[1]] } }]),
 
   textDeck('equipo', 'Mazo de equipamientos', DECKS.x[0], DECKS.z[0], equipmentCards, STYLE.equipo),
   textDeck('equipo_descarte', 'Equipamientos descartados', DECKS.x[1], DECKS.z[0], [], STYLE.equipo, true),
@@ -221,7 +272,7 @@ const objects = [
   // the game builds the 10-card monster deck from.
   deck('personajes', 'Personajes', ...CORNER.caja, characterCards, { faceAsset: 'characters', backAsset: 'characters', size: [0.105, 0.07] }),
   ...TIERS.map((tier) => deck(`pool_${tier}`, `Monstruos: ${TIER_LABEL[tier]}`, ...CORNER.caja,
-    monsterCards(tier), { faceAsset: 'monsters', backAsset: 'monster_back', size: MONSTER_SIZE })),
+    monsterCards(tier), { faceAsset: 'monsters', backAsset: MONSTER_BACK, size: MONSTER_SIZE })),
 
   ...CHAR_ORDER.map((id, i) => ({
     id: `ficha_${id}`, type: 'Token', name: `Ficha de ${D.CHARACTERS.find((c) => c.id === id).name}`,
@@ -247,13 +298,20 @@ const objects = [
       [r3(x + b.dx), z], b.scale, { container: `banco_${b.kind}_${c}` }),
   ])),
 
-  piece('estandarte', 'Estandarte de la Torre', 'pawn', [0.92, 0.92, 0.92], ['estandarte'], BANNER_REST, 1.3),
+  ...(VAR?.sinTorre ? [] : [piece('estandarte', 'Estandarte de la Torre', 'pawn', [0.92, 0.92, 0.92], ['estandarte'], BANNER_REST, 1.3)]),
   piece('token_turno', 'Token de turno', 'checker', [0.95, 0.75, 0.2], ['token_turno'], [0, -0.42], 1.4),
 ];
 for (const o of objects) for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
 
 const lua = (call, args = {}) => ({ lua: { call, args } });
 const refresh = lua('refrescar');
+// Variants with a leader (the token holder announces, the others choose in secret): the blind round starts once the
+// announcement is made, whether it came from the button or from the token holder dropping their token on a space.
+const blindOn = [{ blindRound: { on: true } }, { setVariable: { name: 'a_ciegas', value: 1 } }];
+const blindAfterAnnouncement = { if: { condition: { and: [
+  { variable: { name: 'eligiendo', op: '==', value: 1 } }, { variable: { name: 'anuncio', op: '==', value: 0 } },
+  { variable: { name: 'a_ciegas', op: '==', value: 0 } }, { variable: { name: 'carta', op: '!=', value: 'transparente' } },
+] }, then: blindOn } };
 const zone = (id, name, x, z, sx, sz, extra = {}) => ({ id, type: 'ScriptingZone', name, transform: { position: [x, 0.05, z], ...(extra.rot ? { rotation: [0, extra.rot, 0] } : {}) }, size: [sx, 0.1, sz], ...(extra.tags ? { tags: extra.tags } : {}) });
 // Each player's side of the arena, six slots around the monster: the equipment they play in a combat lies there.
 const arenaAt = (s, radius) => {
@@ -286,7 +344,7 @@ const zones = [
   }))),
   // A character token dropped on a space chooses it (in secret while the blind round lasts).
   ...Object.keys(TILES).map((t) => ({ ...zone(`casilla_${t}`, TILE_LABEL[t], ...TILES[t], 0.14, 0.14),
-    onEnter: [lua('colocar', { casilla: t })] })),
+    onEnter: [lua('colocar', { casilla: t }), ...(VAR?.lider ? [blindAfterAnnouncement] : [])] })),
   // One row: more cards than fit close up sideways and overlap, so they stay on the player's own side.
   ...seats.map((s) => layout(`arena_${s.id}`, 'Mi lado de la arena', arenaSlot(s), s.rot, [0.09, 0.12], { tags: [`arena:${s.id}`], maxPerRow: 8 })),
   { id: 'caja', type: 'HiddenZone', name: 'Caja del juego', visibleTo: [], transform: { position: [CORNER.caja[0], 0.05, CORNER.caja[1]] }, size: [0.06, 0.1, 0.04] },
@@ -329,6 +387,7 @@ const variables = {
   esqueleto: 0, combate: 0, combate_total: 0, combate_txt: '-',
   duelo_txt: '-', torre_txt: 'Sin dueño', torre_dueno: '', torre_bloqueo: 0, forzado: '',
   torneo: 0, torneo_txt: '', orden_txt: '', ronda: 0,
+  ...(VAR?.variables ?? {}),
   // Lua-only state (tables).
   st: {},
 };
@@ -347,6 +406,8 @@ const resources = [
   { id: 'vivo', name: 'Sigue en el torneo', initial: 1, min: 0, max: 1 },
   // Set by the Lua so the action list only offers what applies right now.
   { id: 'lucha', name: 'En combate', initial: 0, min: 0, max: 1 },
+  // Variants with a leader: 1 for the token holder on the turns they announce their space.
+  ...(VAR?.lider ? [{ id: 'lider', name: 'Anuncia su casilla', initial: 0, min: 0, max: 1 }] : []),
 ];
 
 // The game starts with the seats people sat in: characters at random, each with 2 of their starting object.
@@ -393,6 +454,24 @@ const phases = [
   // Two ways to choose: drop your character token on a space during a blind round (nobody sees it until the token
   // holder presses «Revelar casillas»), or the secret button, which reveals by itself once everyone has used it.
   // On Día Transparente players choose in the open instead (elegir_visible).
+  VAR?.lider ? {
+    // With a leader: the token holder announces in the open first (anunciar, or their token on a space), then the
+    // blind round starts for the others. On Día sin Líder there is no announcement and it starts at once.
+    id: 'elegir', name: 'Elegir casilla', actions: ['anunciar', 'elegir', 'elegir_visible', 'revelar_casillas'],
+    onEnter: [
+      { setVariable: { name: 'eligiendo', value: 1 } },
+      ifc({ and: [{ variable: { name: 'carta', op: '!=', value: 'transparente' } }, varIs('anuncio', 0)] }, blindOn)],
+    advanceWhen: { condition: { or: [
+      { and: [varIs('anuncio', 0), { compare: { left: '$secrets.elegir', op: '>=', right: '$var.secretos' } }] },
+      { compare: { left: '$var.elegidos', op: '>=', right: '$var.jugadores' } }] } },
+    onExit: [
+      { setVariable: { name: 'eligiendo', value: 0 } },
+      { blindRound: { on: false } },
+      { setVariable: { name: 'a_ciegas', value: 0 } },
+      { reveal: { action: 'elegir' } },
+      lua('revelar'),
+      refresh,
+    ] } :
   { id: 'elegir', name: 'Elegir casilla', actions: ['elegir', 'elegir_visible', 'revelar_casillas'],
     onEnter: [ifc({ variable: { name: 'carta', op: '!=', value: 'transparente' } }, [
       { blindRound: { on: true } }, { setVariable: { name: 'a_ciegas', value: 1 } }])],
@@ -427,20 +506,27 @@ const tileAllowed = { or: [...DAY_TILES, ...NIGHT_TILES].map((t) => ({ and: [
 const giveEquipment = forPlayers([1, 2, 3, 4, 5, 6].map((k) => ifc(resIs('premio_eq', '>=', k), drawOne('equipo', 'equipo_descarte', '$it.hand'))));
 // Played equipment goes back to its owner's hand when the combat ends (it recharges for the next one).
 const returnArenaCards = forPlayers([move('$it.arena', '$it.hand', { take: 'all', faceUp: true })]);
-const MOTIVO = { ring: 'Ring', torre: 'Torre', guante: 'Guante del Duelo', evento: 'Evento', torneo: 'Torneo' };
+const MOTIVO = Object.fromEntries(Object.entries({ ring: 'Ring', torre: 'Torre', guante: 'Guante del Duelo', evento: 'Evento', torneo: 'Torneo' })
+  .filter(([k]) => !VAR?.motivos || VAR.motivos.includes(k)));
+// With a leader the others wait for the announcement, and the token holder never uses the secret button.
+const afterAnnouncement = VAR?.lider ? [varIs('anuncio', 0), actorRes('lider', 0)] : [];
 const RESULTADO = { auto: 'Según los dados', victoria: 'Victoria', derrota: 'Derrota' };
 const CONVERTIR = { equipo_5: '5 de oro: 1 equipamiento', espacio_15: '15 de oro: 1 espacio', mana_30: '30 de oro: 1 de maná' };
 
 const actions = [
   // Recorded in secret; the reveal at the end of the phase runs its effects for everyone at once.
   { id: 'elegir', name: 'Elegir casilla', actor: 'any', secret: true, params: [tileChoice],
-    preconditions: [{ variable: { name: 'carta', op: '!=', value: 'transparente' } }, tileAllowed],
+    preconditions: [{ variable: { name: 'carta', op: '!=', value: 'transparente' } }, ...afterAnnouncement, tileAllowed],
     effects: [lua('elegir'), refresh] },
   { id: 'elegir_visible', name: 'Elegir casilla (a la vista)', actor: 'any', limitPerPhase: 1, params: [tileChoice],
-    preconditions: [varIs('carta', 'transparente'), tileAllowed],
+    preconditions: [varIs('carta', 'transparente'), ...afterAnnouncement, tileAllowed],
     effects: [lua('elegir'), refresh] },
+  // Variants with a leader: the token holder's choice, in the open; then the blind round starts for the others.
+  ...(VAR?.lider ? [{ id: 'anunciar', name: 'Anunciar mi casilla', actor: 'current', params: [tileChoice],
+    preconditions: [varIs('anuncio', 1), actorRes('lider', 1), tileAllowed],
+    effects: [lua('anunciar'), ifc({ variable: { name: 'carta', op: '!=', value: 'transparente' } }, blindOn), refresh] }] : []),
   // The token holder reveals once everyone has dropped their token or pressed the button.
-  { id: 'revelar_casillas', name: 'Revelar casillas', actor: 'current', preconditions: [varIs('a_ciegas', 1)],
+  { id: 'revelar_casillas', name: 'Revelar casillas', actor: 'current', preconditions: [VAR?.lider ? varIs('anuncio', 0) : varIs('a_ciegas', 1)],
     effects: [{ endPhase: {} }] },
 
   { id: 'comprar', name: 'Comprar equipamiento', actor: 'any',
@@ -472,7 +558,8 @@ const actions = [
     effects: [lua('duelo'), refresh] },
   { id: 'resolver_duelo', name: 'Resolver el duelo', actor: 'any',
     preconditions: [{ variable: { name: 'duelo_txt', op: '!=', value: '-' } }],
-    effects: [lua('resolver_duelo'), returnArenaCards, refresh] },
+    // A variant's duel can pay equipment (Velada Estelar in «3 arcos»): its Lua sets premio_eq.
+    effects: [lua('resolver_duelo'), ...(VAR ? [giveEquipment] : []), returnArenaCards, refresh] },
 
   // The token holder ends the turn: tokens home, shop leftovers and an unfought monster discarded, token passed.
   // The next turn opens with the new day/night card.
@@ -499,7 +586,7 @@ const ui = { panels: [
   ] },
   { id: 'eleccion', title: 'Tu casilla', anchor: 'right', elements: [
     label('{$viewer.chose.elegir}'),
-    label('Con botón: {$secrets.elegir} de {$var.jugadores}'),
+    label(`Con botón: {$secrets.elegir} de {$var.${VAR?.lider ? 'secretos' : 'jugadores'}}`),
   ] },
 ] };
 
@@ -526,9 +613,9 @@ const luaData = {
   BANNER_REST, MONSTER_SCALE,
   ARENA_ZONE: Object.fromEntries(seats.map((s) => [s.id, `arena_${s.id}`])),
   TILES, TILE_CODE, TILE_LABEL, MOTIVO,
-  ARCS: [['mazmorra', 'descanso'], ['tienda', 'trabajo'], ['evento_dia', 'evento_noche'], ['torre', 'ring']],
+  ARCS: VAR?.arcs ?? [['mazmorra', 'descanso'], ['tienda', 'trabajo'], ['evento_dia', 'evento_noche'], ['torre', 'ring']],
   DAY_TILES, NIGHT_TILES,
-  PJ: Object.fromEntries(D.CHARACTERS.map((c) => [c.id, { nombre: c.name, clase: c.className, mana: c.maxMana, espacios: c.equipmentSlots, pasiva: c.passive }])),
+  PJ: Object.fromEntries(CHARACTERS.map((c) => [c.id, { nombre: c.name, clase: c.className, mana: c.maxMana, espacios: c.equipmentSlots, pasiva: c.passive }])),
   EQ: Object.fromEntries(D.EQUIPMENT.map((e) => [e.id, { nombre: e.name, precio: e.price, mana: e.mana, texto: e.text }])),
   OBJ: Object.fromEntries(D.OBJECTS.map((o) => [OBJ_SLUG[o.id], { nombre: o.name, texto: o.text }])),
   MON: Object.fromEntries(D.MONSTERS.map((m) => [m.id, {
@@ -536,20 +623,21 @@ const luaData = {
     oro: MON_REWARD[m.id].oro ?? 0, eq: MON_REWARD[m.id].eq ?? 0, mana: MON_REWARD[m.id].mana ?? 0, castigo: MON_PENALTY[m.id],
   }])),
   CARTAS: Object.fromEntries([
-    ...D.DAY_CARDS.map((c) => [DAY_SLUG[c.id], { nombre: c.name, texto: c.text }]),
-    ...D.NIGHT_CARDS.map((c) => [NIGHT_SLUG[c.id], { nombre: c.name, texto: c.text }]),
+    ...DAY_CARDS.map((c) => [c.slug, { nombre: c.name, texto: c.text }]),
+    ...NIGHT_CARDS.map((c) => [c.slug, { nombre: c.name, texto: c.text }]),
   ]),
   TIER_LABEL,
 };
 const luaSrc = `-- Tornaris for Table World. Generated by tableworld/build.mjs: edit tornaris.lua, not this.\n${
-  Object.entries(luaData).map(([k, v]) => `${k} = ${toLua(v)}`).join('\n')}\n\n${readFileSync(join(HERE, 'tornaris.lua'), 'utf8')}`;
+  Object.entries(luaData).map(([k, v]) => `${k} = ${toLua(v)}`).join('\n')}\n\n${readFileSync(join(HERE, 'tornaris.lua'), 'utf8')}${
+  VAR?.lua ? readFileSync(join(HERE, VAR.lua), 'utf8') : ''}`;
 
 // --- document --------------------------------------------------------------
 const doc = {
   schemaVersion: '0.1',
   game: {
-    id: GAME_ID, name: 'Tornaris', minPlayers: 3, maxPlayers: 6,
-    description: 'Explora el reino de Tornaris durante 10 monstruos: cada turno se revela una carta de día o noche, la ruleta bloquea un arco del tablero y todos eligen casilla en secreto. Derrota monstruos en la mazmorra, compra equipamiento, conquista la torre y pelea en el Ring. Al agotarse los monstruos, el Torneo Final en el Coliseo decide al Campeón de Tornaris. De 3 a 6 jugadores: cada uno se sienta con el + sobre un asiento y, con 3 o más, se pulsa Empezar. Reglas: docs/REGLAS_v3.md.',
+    id: VAR?.id ?? GAME_ID, name: VAR?.name ?? 'Tornaris', minPlayers: 3, maxPlayers: 6,
+    description: VAR?.description ?? 'Explora el reino de Tornaris durante 10 monstruos: cada turno se revela una carta de día o noche, la ruleta bloquea un arco del tablero y todos eligen casilla en secreto. Derrota monstruos en la mazmorra, compra equipamiento, conquista la torre y pelea en el Ring. Al agotarse los monstruos, el Torneo Final en el Coliseo decide al Campeón de Tornaris. De 3 a 6 jugadores: cada uno se sienta con el + sobre un asiento y, con 3 o más, se pulsa Empezar. Reglas: docs/REGLAS_v3.md.',
     // The engine's own log lines, in Spanish.
     messages: {
       win: '{seat} gana la partida.',
@@ -564,9 +652,10 @@ const doc = {
   assets: [
     { id: 'mat', type: 'image', path: `${ASSET_DIR}/mat.png` },
     ...['coin', 'gem', 'pawn', 'checker'].map((p) => ({ id: `piece_${p}`, type: 'model', path: `builtin:${p}` })),
-    { id: 'board', type: 'image', path: `${ASSET_DIR}/board.png` },
+    { id: 'board', type: 'image', path: `${ASSET_DIR}/${VAR?.board ?? 'board.png'}` },
     { id: 'monsters', type: 'image', path: `${ASSET_DIR}/monsters.jpg`, columns: 5, rows: 4 },
     { id: 'monster_back', type: 'image', path: `${ASSET_DIR}/monster_back.jpg` },
+    ...[...new Set(Object.values(VAR?.backs ?? {}))].map((id) => ({ id, type: 'image', path: `${ASSET_DIR}/${id}.png` })),
     { id: 'characters', type: 'image', path: `${ASSET_DIR}/characters.jpg`, columns: 3, rows: 2 },
     ...Object.values(PJ).map((p) => ({ id: `token_${p.slug}`, type: 'image', path: `${ASSET_DIR}/token_${p.slug}.png` })),
   ],
@@ -581,14 +670,15 @@ const doc = {
   ui,
   scripts: { global: luaSrc },
 };
-const out = join(HERE, `${GAME_ID}.json`);
+// --out <file> writes somewhere else (to compare a build with the file in the repository without touching it).
+const out = argOf('--out') ?? join(HERE, `${VAR?.id ?? GAME_ID}.json`);
 writeFileSync(out, JSON.stringify(doc, null, 1));
 console.log(`wrote ${out}: ${equipmentCards.length} equip, ${dayNightCards.length} day/night, ${dayEventCards.length}+${nightEventCards.length} events, ${objectCards.length} objects`);
 
 // --install: copy the game into Table World's own games folder (the window's game list) as Tornaris/table.json
 // plus its images.
 if (process.argv.includes('--install')) {
-  const dest = join(process.env.USERPROFILE, 'AppData', 'LocalLow', 'DefaultCompany', 'Table World', 'Games', 'Tornaris');
+  const dest = join(process.env.USERPROFILE, 'AppData', 'LocalLow', 'DefaultCompany', 'Table World', 'Games', VAR?.folder ?? 'Tornaris');
   mkdirSync(join(dest, ASSET_DIR), { recursive: true });
   copyFileSync(out, join(dest, 'table.json'));
   cpSync(join(HERE, ASSET_DIR), join(dest, ASSET_DIR), { recursive: true });

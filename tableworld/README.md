@@ -71,6 +71,50 @@ python tableworld/tools/build_assets.py    # solo si cambian las imágenes de ..
 El contenido de las cartas sale de `game/public/js/shared/data.js` (generado desde los CSV de `docs/`). Las cartas
 de monstruo se dibujan con `tools/monster_cards.py` sobre el diseño de `assets/monstruo_new.psd` (fuente Bitter).
 
+## Variantes
+
+Una variante es una rama de prueba que vive **al lado** de la mesa base: su propio archivo y su propia entrada en la
+lista de juegos. Sin `--variant`, `build.mjs` produce `tornaris.json` exactamente igual que antes.
+
+```bash
+node tableworld/build.mjs --variant 3arcos             # escribe tableworld/tornaris_3arcos.json
+node tableworld/build.mjs --variant 3arcos --install   # además la instala como «Tornaris 3 Arcos»
+python tableworld/tools/board_variant.py               # solo si cambia el tablero: assets/board_3arcos.png
+python tableworld/tools/card_backs.py                  # solo si cambian los dorsos: assets/back_<mazo>.png
+python tableworld/tools/playtest.py tableworld/tornaris_3arcos.json 4 7   # una partida entera con un bot: 4 jugadores, semilla 7
+```
+
+`playtest.py` juega una partida completa sin ventana, sobre una copia de la mesa: elige con botones y con fichas, compra,
+combate, pelea en el Ring y termina el Torneo Final. Comprueba que las casillas cerradas no se pueden elegir, que cada
+combate es contra el monstruo del día y lo que paga cada duelo del Ring; lo que falle sale como `PROBLEM`. Usa el
+servidor MCP de Table World (ruta en `DLL`, o en la variable de entorno `TABLE_WORLD_MCP`).
+
+El tablero de `3arcos` sale del arte sin texto `../assets/board-3arcos.png` (tres arcos sobre fondo negro):
+`board_variant.py` quita el negro, centra el tablero en el Coliseo al tamaño del tablero base y escribe los nombres
+como en el tablero base: letras blancas con un sol (día) o una luna (noche) detrás de la última, y un solo «Evento».
+Los ángulos de los rótulos están en `LABELS` y los de las fichas en `TOKENS`, al principio del script, que imprime los
+centros de las casillas; van en `tiles` de la variante en `build.mjs`.
+
+Los dorsos con icono (`card_backs.py`) usan los colores de `STYLE` de `build.mjs`: sol sobre luna para el mazo de día y
+noche, espada para equipamientos, poción para objetos, pergamino con sol o luna para los eventos y calavera para los
+monstruos. Una variante los activa con `backs` (id del mazo → imagen); la mesa base sigue con sus dorsos dibujados. Los
+iconos son de CoMiGo (CC0) y los que se usan están en `tools/icons`.
+
+| Variante | Reglas | Qué cambia |
+|---|---|---|
+| `3arcos` | [`../docs/VARIANTE_3_ARCOS.md`](../docs/VARIANTE_3_ARCOS.md) | Tablero de tres arcos y dorsos con icono; sin Torre, Trabajo ni ruleta; quien tiene el token anuncia y los demás eligen en secreto; Ring por parejas; Nyra cobra del banco. |
+
+Una variante se declara en `VARIANTS`, al principio de `build.mjs`: casillas en juego, textos de cartas por id, pasivas
+y un archivo Lua propio (`variants/<id>.lua`) que se añade después de `tornaris.lua` y redefine las reglas que cambian.
+`tornaris.lua` no se toca.
+
+> **Fallo del motor que la variante esquiva y la mesa base no.** Al salir de un mazo, una carta se llama
+> `<mazo>-<n>` y ese número se reutiliza. Un objeto leído de una zona desde Lua sigue respondiendo `getGUID()` con la
+> primera carta que tuvo ese número, así que `monstruoActivo()` devuelve siempre el **primer** monstruo de la partida:
+> desde el segundo día, el registro lo nombra mal y el combate usa su vida, habilidad y recompensa. `variants/3arcos.lua`
+> busca el monstruo por su nombre, que sí es correcto. La mesa base sigue con el fallo (visto el 2026-11-05 jugando sin
+> ventana); el mismo arreglo, en `monstruoActivo` de `tornaris.lua`, la corrige.
+
 > El motor guarda la partida en curso dentro del archivo cargado. Para volver a una mesa limpia, regenera el archivo.
 
 Esta versión (v2) usa lo que Table World trae ahora: asientos ocupados del propio motor (sin sala de espera),
