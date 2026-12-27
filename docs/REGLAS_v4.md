@@ -16,7 +16,7 @@ casilla.
 2. Cada jugador recibe **8 de oro** y **4 de maná** (Celeste, 5).
 3. Arma el mazo de monstruos: 2 Duendes, 2 Ogros, 3 Gólems y 3 Dragones al azar, en ese orden.
 4. Baraja por separado los demás mazos.
-5. Prepara las fichas de rol, una por jugador. Con **3–4 jugadores hay 1 monstruo**; con **5–6 hay 2**.
+5. Prepara las fichas de rol, una por jugador. **Solo una está marcada como monstruo**, sin importar cuántos jueguen.
 
 ## 2. El tablero
 
@@ -50,7 +50,6 @@ No hay monstruo. Todos eligen en secreto, se revela a la vez y cada uno juega su
 
 - **El monstruo está solo:** juega su casilla y no se muestra.
 - **El monstruo está con alguien:** pelea obligatoriamente contra todos los que estén ahí, sus **rivales**.
-- 🔸 **Dos monstruos en la misma casilla:** se reconocen y ninguno ataca ese día.
 
 ### La pelea
 
@@ -100,7 +99,6 @@ La carta del día es pública: todos saben a qué se enfrentan, pero no quién e
 | Sombra Acechante | 0 | Toma al azar 1 equipamiento de cada rival y úsalo gratis. Devuélvelos al terminar. | 1 equipamiento y 3 de oro |
 | Bruja | 0 | Nadie puede usar equipamiento. | 1 equipamiento |
 | Hongo Alien | +2 | Los dados pares de tus rivales valen 0. | 1 equipamiento y lo que saques en 1 dado de oro 🔸 |
-| Horda Zombie | +4 | Si ganas, elige a un vencido: el próximo día también será monstruo. 🔸 | 2 equipamientos y 8 de oro |
 
 ### Gólems
 
@@ -116,19 +114,11 @@ La carta del día es pública: todos saben a qué se enfrentan, pero no quién e
 
 | Monstruo | Fuerza por rival | Efecto | Recompensa |
 |---|---|---|---|
-| Polilla Gigante | +7 | Traición (abajo). | 2 equipamientos y 14 de oro |
+| Polilla Gigante | +8 | Antes de lanzar, puedes cambiar tu mano de equipamiento con la de un rival. Se devuelven al terminar. 🔸 | 2 equipamientos y 14 de oro |
 | Gigante de Hielo | +7 | Los dados de tus rivales empiezan en 1. Solo cambian con equipamiento. | 3 equipamientos y 15 de oro |
 | Balrog | +2 | Lanzas 4 dados por rival, no 2. | 1 de maná máximo |
 | Dragón Terrestre | 0 | Tus rivales no pueden usar equipamiento. Lanzas 1 dado por rival, no 2. | 1 de maná máximo y 10 de oro |
-| Rey de los Cielos | +9 | Peleas contra todos los jugadores, estén donde estén. | Elige: 1 de maná máximo, 3 equipamientos o 30 de oro 🔸 |
-
-**Traición de la Polilla** 🔸 Si hay 2 o más rivales, cada uno elige en secreto si la ayuda:
-
-- Los dados y el equipamiento de un traidor suman para la Polilla, y no cuenta como rival.
-- Si gana la Polilla, los traidores también reciben la recompensa y juegan su casilla. Si pierde, no reciben nada.
-- Si **todos** traicionan, solo gana la Polilla.
-
-**Rey de los Cielos con 5–6 jugadores** 🔸 El otro monstruo no pelea y juega su casilla con normalidad.
+| Rey de los Cielos | +9 | Peleas contra todos los jugadores, estén donde estén. | Elige: 1 de maná máximo, 3 equipamientos o 30 de oro |
 
 ## 6. El Ring
 
@@ -160,16 +150,16 @@ Los duelos se juegan como en la v3 ([10.2](REGLAS_v3.md#102-pvp)), sin Fuerza ni
 
 | Objeto | Efecto |
 |---|---|
-| Invocación de Familiar | En la caza, lanzas 1 dado más. 🔸 *(Antes eran 2: a solas te daba más del 70% de victoria.)* |
+| Invocación de Familiar | En la caza, lanzas 1 dado más. *(Antes eran 2: a solas te daba más del 70% de victoria.)* |
 | Portal de Bolsillo | Tras revelar, cambia de casilla. |
 | Cuervo Mensajero | Tras revelar, compra 1 equipamiento sin estar en la Tienda. |
 | Cristal Vidente | Antes de revelar, todos muestran su casilla antes que tú. No muestran su rol. |
 | Guante del Duelo | Reta a duelo a alguien de tu casilla. |
 | Poción de Maná | Fuera de combate, recupera todo tu maná. |
 
-## 10. Cartas que cambian 🔸
+## 10. Cartas que cambian
 
-Las que no aparecen aquí se leen como en la v3. La caza no cuenta como duelo.
+Las que no aparecen aquí se leen como en la v3. Se retira **Torre en Disputa**, así que el mazo queda en 49 cartas. La caza no cuenta como duelo.
 
 ### Día y noche
 
@@ -177,7 +167,6 @@ Las que no aparecen aquí se leen como en la v3. La caza no cuenta como duelo.
 |---|---|
 | Mazmorra Cerrada (2) | **Día en Calma.** Hoy nadie es monstruo. La carta de monstruo se descarta. |
 | Monstruo Legendario (2) | El monstruo tiene +3 de Fuerza por rival y la recompensa es doble. |
-| Torre en Disputa (1) | **Día Sangriento.** Hoy hay un monstruo más. |
 | Día Transparente (1) | Se elige casilla a la vista, en orden de turno. Los roles siguen en secreto. |
 | Ingresos Extra (3) | **Bolsa Doble.** El Ring paga el doble. |
 | Competencia en el Ring (2) | **Velada Estelar.** Quien gane un duelo en el Ring toma además 1 equipamiento al azar. |
@@ -188,12 +177,12 @@ Las que no aparecen aquí se leen como en la v3. La caza no cuenta como duelo.
 | Evento | En la v4 |
 |---|---|
 | Presión del Maestro | El próximo día, antes de elegir casilla, mira la ficha de rol de un jugador. |
-| Hechicero Convoca | Mira en secreto la próxima carta de monstruo. Puedes contar lo que viste… o mentir. |
+| Hechicero Convoca | El próximo día repartes tú las fichas de rol: eliges en secreto quién es el monstruo. Puedes elegirte a ti. |
 | Trato con el Mago | Toma 1 objeto de tu elección. |
 | Flecha Envenenada | En tu próximo combate lanzas 1 dado menos. |
 | Visita al Gremio | Acusa a un jugador. Si el próximo día es monstruo, debe confesarlo al final del turno y tú ganas 8 de oro. |
 | Nuevo Gobernante | El jugador con menos oro recibe 5 de oro (todos los empatados). |
-| Rastro de Migajas | Lanza un dado. Con 4 o más, ganas 5 de oro. Con 3 o menos, el próximo día serás monstruo, además del que salga. |
+| Rastro de Migajas | Lanza un dado. Con 4 o más, ganas 5 de oro. Con 3 o menos, el próximo día el monstruo serás tú, y todos lo saben. 🔸 |
 | Capitán Mercenario | Conserva la carta. Si peleas solo contra el monstruo, puedes pagar 5 de oro por cada dado adicional. |
 | Duelo por la Torre | **Duelo por el Honor.** Reta al jugador con más oro, esté donde esté. Si ganas, recibes 7 de oro del banco. |
 | Chisme del Gremio | Mira en secreto la mano de equipamiento de un jugador. *(El oro ya es público, así que no hacía nada.)* |
@@ -220,6 +209,7 @@ Al terminar el turno del décimo monstruo empieza el Torneo Final. Se juega como
 **Qué mirar**
 
 - ¿La gente sospecha y miente antes de revelar, o elige sin pensar en el monstruo?
+- Con 5–6 jugadores, ¿basta un solo monstruo para que haya tensión?
 - ¿Ser monstruo se siente como un premio, un castigo o un día normal?
 - ¿Alcanza el oro? El Trabajo paga 5 y la Tienda cuesta casi siempre entre 4 y 14.
 - ¿Perder la acción del día frustra demasiado?
@@ -238,16 +228,18 @@ equipamiento parecido, acorde con el momento de la partida.
 | Sombra Acechante | 31 | 35 | 42 | 48 | 54 |
 | Bruja | 45 | 46 | 47 | 46 | 49 |
 | Hongo Alien | 31 | 41 | 58 | 71 | 81 |
-| Horda Zombie | 32 | 44 | 58 | 74 | 82 |
 | Basilisco de Fuego | 35 | 46 | 59 | 71 | 83 |
 | Cocatriz | 32 | 49 | 67 | 78 | 88 |
 | Musgo Viviente | 30 | 43 | 57 | 73 | 83 |
 | Dullahan | 35 | 44 | 56 | 69 | 79 |
 | Rey Nigromante | 45 | 50 | 54 | 62 | 69 |
-| Polilla Gigante (sin traidores) | 45 | 60 | 71 | 82 | 89 |
+| Polilla Gigante | 34 | 49 | 62 | 73 | 83 |
 | Gigante de Hielo | 30 | 50 | 66 | 79 | 87 |
 | Balrog | 35 | 49 | 64 | 75 | 84 |
 | Dragón Terrestre | 43 | 44 | 44 | 48 | 53 |
 | Rey de los Cielos | 29 | 43 | 60 | 72 | 80 |
 
-Sin medir todavía: la traición de la Polilla, Monstruo Legendario, las pasivas de los personajes y los objetos.
+**Quién es el monstruo.** Con 6 jugadores y azar puro, en el 72% de las partidas alguien nunca lo sería. La mesa digital
+le da el triple de probabilidad a quien todavía no lo ha sido, y eso baja al 21%.
+
+Sin medir todavía: Monstruo Legendario, las pasivas de los personajes y los objetos.
